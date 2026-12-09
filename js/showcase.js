@@ -70,7 +70,79 @@
   // ---------- ☰ 목록 (넣은 순서대로) ----------
   const items = (cfg.list || []).filter(Boolean);
   listView.classList.toggle("is-empty", items.length === 0 && !cfg.prototype);
+  // 설명 장면(영어+한글) 만들기
+  const h = (tag, cls, html) => {
+    const n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (html != null) n.innerHTML = html;
+    return n;
+  };
+  const textBlock = (o) => {
+    const t = h("div", "st-text");
+    if (o.label) t.appendChild(h("p", "st-label", o.label));
+    if (o.title) t.appendChild(h("h2", "st-title", o.title));
+    const body = h("div", "st-body");
+    if (o.en) body.appendChild(h("p", "st-en", o.en));
+    if (o.ko) body.appendChild(h("p", "st-ko", o.ko));
+    t.appendChild(body);
+    return t;
+  };
+  const pic = (f) => {
+    const im = document.createElement("img");
+    im.src = src(f); im.alt = ""; im.loading = "lazy"; im.decoding = "async";
+    return im;
+  };
+  function buildStory(o) {
+    const sec = h("section", "sc-item st st--" + (o.layout || "split") + (o.flip ? " st-flip" : ""));
+    if (o.layout === "center") {
+      if (o.label) sec.appendChild(h("p", "st-label", o.label));
+      if (o.logo) { const l = document.createElement("img"); l.src = o.logo; l.alt = "Node"; l.className = "st-logo"; sec.appendChild(l); }
+      const body = h("div", "st-body");
+      if (o.en) body.appendChild(h("p", "st-en", o.en));
+      if (o.ko) body.appendChild(h("p", "st-ko", o.ko));
+      sec.appendChild(body);
+      return sec;
+    }
+    sec.appendChild(textBlock(o));
+    if (o.layout === "steps") {
+      const row = h("ol", "st-steps");
+      (o.steps || []).forEach((s, i) => {
+        const li = h("li", "st-step");
+        li.appendChild(h("span", "st-num", String(i + 1)));
+        li.appendChild(h("p", "st-en", s.en));
+        li.appendChild(h("p", "st-ko", s.ko));
+        const fig = h("div", "st-step-pic"); fig.appendChild(pic(s.image));
+        li.appendChild(fig);
+        row.appendChild(li);
+      });
+      sec.appendChild(row);
+      return sec;
+    }
+    const card = h("figure", "st-card");
+    if (o.bg) card.style.background = o.bg;            // 그림 배경색과 카드 색을 맞춤
+    if (o.fill) card.classList.add("st-card--fill");    // 그림이 카드를 꽉 채움
+    if (o.image) card.appendChild(pic(o.image));
+    if (o.caption) {
+      const cap = h("figcaption", "st-cap");
+      cap.appendChild(h("span", "st-en", o.caption.en));
+      cap.appendChild(h("span", "st-ko", o.caption.ko));
+      card.appendChild(cap);
+    }
+    if (o.plus) {
+      const plus = h("div", "st-plus");
+      plus.appendChild(h("span", "st-plus-mark", "+"));
+      const w = h("div", "st-plus-words");
+      w.appendChild(h("strong", "", o.plus.en));
+      w.appendChild(h("span", "", o.plus.ko));
+      plus.appendChild(w);
+      card.appendChild(plus);
+    }
+    sec.appendChild(card);
+    return sec;
+  }
+
   items.forEach((f, i) => {
+    if (typeof f === "object") { listInner.appendChild(buildStory(f)); return; }
     const wrap = document.createElement("div");
     wrap.className = "sc-item";
     let el;
